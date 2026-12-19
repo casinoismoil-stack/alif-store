@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ALIF STORE</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root{--bg:#0f172a;--card:#1e293b;--card2:#162033;--text:#f8fafc;--muted:#94a3b8;--accent:#3b82f6;--border:rgba(255,255,255,.08);--danger:#ef4444}
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:84px;min-height:100vh}
+    header{position:sticky;top:0;z-index:10;background:rgba(15,23,42,.95);padding:14px 16px 10px;border-bottom:1px solid var(--border)}
+    .brand{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    .brand h1{font-size:20px;font-weight:700}
+    .badge{font-size:11px;color:var(--muted);background:var(--card);padding:4px 10px;border-radius:999px;border:1px solid var(--border)}
+    .search-box{display:flex;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;gap:8px}
+    .search-box input{width:100%;background:transparent;border:none;outline:none;color:var(--text);font-size:15px}
+    main{padding:14px 16px}
+    .section-title{font-size:18px;font-weight:600;margin-bottom:12px}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+    .thumb{position:relative;aspect-ratio:1/1;background:var(--card2);display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;font-weight:700;font-size:14px;color:#e2e8f0}
+    .fav-btn{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(15,23,42,.75);color:#fff;font-size:16px;cursor:pointer}
+    .fav-btn.active{color:var(--danger)}
+    .info{padding:10px;display:flex;flex-direction:column;gap:4px;flex:1}
+    .title{font-size:14px;font-weight:600}
+    .meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .price{font-size:14px;font-weight:700;margin:4px 0 8px;color:#93c5fd}
+    .btn{margin-top:auto;width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:13px;font-weight:600;cursor:pointer}
+    .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+    .list-item{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px}
+    .qty-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+    .qty-btn{width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:16px;cursor:pointer}
+    .summary{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:12px}
+    .summary-row{display:flex;justify-content:space-between;font-size:15px;font-weight:600;margin-bottom:12px}
+    .empty{text-align:center;color:var(--muted);padding:40px 16px;font-size:14px}
+    .profile-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px}
+    .profile-card p{color:var(--muted);font-size:14px;margin-top:6px}
+    nav{position:fixed;bottom:0;left:0;right:0;height:70px;background:rgba(15,23,42,.97);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);z-index:20}
+    nav button{background:transparent;border:none;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;position:relative}
+    nav button.active{color:var(--accent);font-weight:600}
+    .dot{position:absolute;top:10px;right:24%;background:var(--accent);color:#fff;font-size:10px;min-width:16px;height:16px;border-radius:999px;display:none;place-items:center;padding:0 4px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>ALIF STORE</h1>
+      <span class="badge">Mini App</span>
+    </div>
+    <div class="search-box" id="searchContainer">
+      <span>🔍</span>
+      <input type="text" id="searchInput" placeholder="Mahsulot qidirish..." />
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <nav>
+    <button class="active" data-tab="catalog" onclick="switchTab('catalog')">
+      <span>🏪</span><span>Katalog</span>
+    </button>
+    <button data-tab="cart" onclick="switchTab('cart')">
+      <span>🛒</span><span>Savat</span>
+      <span class="dot" id="cartBadge">0</span>
+    </button>
+    <button data-tab="fav" onclick="switchTab('fav')">
+      <span>♡</span><span>Sevimli</span>
+    </button>
+    <button data-tab="profile" onclick="switchTab('profile')">
+      <span>👤</span><span>Profil</span>
+    </button>
+  </nav>
+
+  <script>
+    const ADMIN = "alief701";
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      try { tg.ready(); tg.expand(); } catch (e) {}
+    }
+
+    const products = [
+      { id: 1, name: "LOCO INOVA 10.000", flavors: "Chernika, Laym, Vinograd, Limon, Dinya", price: 240000 },
+      { id: 2, name: "Elfbar BC5000", flavors: "Watermelon Ice, Tropical Rainbow, Raspberry Watermelon", price: 160000 },
+      { id: 3, name: "Waka 10.000", flavors: "Klubnika, Sakura, Kivi, Myata, Olma", price: 290000 },
+      { id: 4, name: "Waka 50.000", flavors: "Banan muz, Shaftoli, Olma, Apelsin, Tarvuz", price: 479000 },
+      { id: 5, name: "Waka 8.000", flavors: "Vishnya, Kivi, Arbuz, Myata, Kapuchino", price: 200000 },
+      { id: 6, name: "Anarxiya V2 Zeus", flavors: "Elektron suyuqlik / Жидкость", price: 100000 }
+    ];
+
+    let currentTab = "catalog";
+    let searchQuery = "";
+    let cart = {};
+    let favs = [];
+    try { cart = JSON.parse(localStorage.getItem("alif_cart") || "{}"); } catch (e) {}
+    try { favs = JSON.parse(localStorage.getItem("alif_favs") || "[]"); } catch (e) {}
+
+    const fmt = (n) => Number(n).toLocaleString("ru-RU") + " UZS";
+
+    function saveState() {
+      try {
+        localStorage.setItem("alif_cart", JSON.stringify(cart));
+        localStorage.setItem("alif_favs", JSON.stringify(favs));
+      } catch (e) {}
+      const count = Object.values(cart).reduce((a, b) => a + Number(b || 0), 0);
+      const badge = document.getElementById("cartBadge");
+      badge.style.display = count > 0 ? "grid" : "none";
+      badge.textContent = count;
+    }
+
+    function toggleFav(id) {
+      favs = favs.includes(id) ? favs.filter(x => x !== id) : [...favs, id];
+      saveState();
+      render();
+    }
+
+    function addToCart(id) {
+      cart[id] = (cart[id] || 0) + 1;
+      saveState();
+      render();
+    }
+
+    function changeQty(id, delta) {
+      cart[id] = (cart[id] || 0) + delta;
+      if (cart[id] <= 0) delete cart[id];
+      saveState();
+      render();
+    }
+
+    function checkout() {
+      const lines = Object.entries(cart).map(([id, qty]) => {
+        const p = products.find(x => x.id === Number(id));
+        return p ? `• ${p.name} (${qty} ta) — ${fmt(p.price * qty)}` : "";
+      }).filter(Boolean);
+      const total = Object.entries(cart).reduce((s, [id, qty]) => {
+        const p = products.find(x => x.id === Number(id));
+        return s + (p ? p.price * qty : 0);
+      }, 0);
+      const text = encodeURIComponent(`Assalomu alaykum! ALIF STORE dan buyurtma:\n\n${lines.join("\n")}\n\nJami: ${fmt(total)}`);
+      const url = `https://t.me/${ADMIN}?text=${text}`;
+      if (tg && typeof tg.openTelegramLink === "function") {
+        tg.openTelegramLink(url);
+      } else {
+        window.open(url, "_blank");
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.getElementById("searchContainer").style.display = tab === "catalog" ? "flex" : "none";
+      render();
+    }
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value.toLowerCase().trim();
+      render();
+    });
+
+    function renderCard(p) {
+      const isFav = favs.includes(p.id);
+      const inCart = cart[p.id] || 0;
+      return `
+        <div class="card">
+          <div class="thumb">
+            <span>${p.name}</span>
+            <button class="fav-btn ${isFav ? "active" : ""}" onclick="toggleFav(${p.id})">${isFav ? "♥" : "♡"}</button>
+          </div>
+          <div class="info">
+            <div class="title">${p.name}</div>
+            <div class="meta">Ta'mlar: ${p.flavors}</div>
+            <div class="price">${fmt(p.price)}</div>
+            <button class="btn ${inCart ? "btn-primary" : ""}" onclick="addToCart(${p.id})">
+              ${inCart ? `Savatda (${inCart}) +` : "Savatga qo‘shish"}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const app = document.getElementById("app");
+      if (currentTab === "catalog") {
+        const list = products.filter(p =>
+          p.name.toLowerCase().includes(searchQuery) || p.flavors.toLowerCase().includes(searchQuery)
+        );
+        app.innerHTML = `<div class="section-title">Katalog</div><div class="grid">${list.map(renderCard).join("")}</div>`;
+      } else if (currentTab === "cart") {
+        const entries = Object.entries(cart).filter(([id, q]) => q > 0 && products.some(p => p.id === Number(id)));
+        if (!entries.length) {
+          app.innerHTML = `<div class="section-title">Savat</div><div class="empty">Savatingiz bo‘sh</div>`;
+          return;
+        }
+        let total = 0;
+        const rows = entries.map(([id, qty]) => {
+          const p = products.find(x => x.id === Number(id));
+          total += p.price * qty;
+          return `
+            <div class="list-item">
+              <div>
+                <div class="title">${p.name}</div>
+                <div class="meta">${fmt(p.price)}</div>
+                <div class="qty-row">
+                  <button class="qty-btn" onclick="changeQty(${p.id},-1)">−</button>
+                  <span>${qty}</span>
+                  <button class="qty-btn" onclick="changeQty(${p.id},1)">+</button>
+                </div>
+              </div>
+              <b>${fmt(p.price * qty)}</b>
+            </div>
+          `;
+        }).join("");
+        app.innerHTML = `<div class="section-title">Savat</div>${rows}<div class="summary"><div class="summary-row"><span>Jami:</span><span>${fmt(total)}</span></div><button class="btn btn-primary" onclick="checkout()">Buyurtma berish</button></div>`;
+      } else if (currentTab === "fav") {
+        const list = products.filter(p => favs.includes(p.id));
+        app.innerHTML = `<div class="section-title">Sevimlilar</div>` + (list.length ? `<div class="grid">${list.map(renderCard).join("")}</div>` : `<div class="empty">Sevimli mahsulotlar yo‘q</div>`);
+      } else {
+        const tgUser = tg?.initDataUnsafe?.user;
+        const name = tgUser ? `${tgUser.first_name || ""} ${tgUser.last_name || ""}`.trim() : "Mehmon";
+        const uname = tgUser?.username ? `@${tgUser.username}` : "Telegram foydalanuvchisi";
+        app.innerHTML = `<div class="section-title">Profil</div><div class="profile-card"><div class="title" style="font-size:18px">${name}</div><p>${uname}</p></div><div class="profile-card"><div class="title">ALIF STORE haqida</div><p>Buyurtmalar @${ADMIN} ga yuboriladi.</p></div>`;
+      }
+    }
+
+    saveState();
+    render();
+  </script>
+</body>
+</html>
